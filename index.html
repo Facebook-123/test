@@ -1,0 +1,189 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Formulaire de contact</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+}
+
+.container {
+    background: white;
+    width: 100%;
+    max-width: 420px;
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 5px 25px rgba(0,0,0,0.08);
+}
+
+h2 {
+    text-align: center;
+    color: #1e293b;
+    margin-bottom: 25px;
+}
+
+label {
+    display: block;
+    margin-bottom: 8px;
+    color: #334155;
+    font-weight: bold;
+}
+
+input, textarea, select {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 18px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 15px;
+}
+
+textarea {
+    height: 110px;
+    resize: vertical;
+}
+
+button {
+    width: 100%;
+    padding: 13px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+#resultat {
+    margin-top: 20px;
+    padding: 15px;
+    background: #f0fdf4;
+    border-radius: 8px;
+    display: none;
+    color: #166534;
+    white-space: pre-line;
+}
+
+#resultat.erreur {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>Formulaire</h2>
+
+    <form id="monFormulaire">
+
+        <label>Nom</label>
+        <input type="text" id="nom" placeholder="Entrez votre nom" required>
+
+        <label>Message</label>
+        <textarea id="message" placeholder="Écrivez votre message..." required></textarea>
+
+        <label>Statut</label>
+        <select id="statut" required>
+            <option value="">Choisir un statut</option>
+            <option value="Nouveau">Nouveau</option>
+            <option value="En cours">En cours</option>
+            <option value="Terminé">Terminé</option>
+        </select>
+
+        <button type="submit">Enregistrer</button>
+
+    </form>
+
+    <div id="resultat" role="status" aria-live="polite"></div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import {
+    addDoc,
+    collection,
+    getFirestore,
+    serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyAqiDStYGArBGWUraA7Su31gGb3IjDpeis",
+    authDomain: "formulaire-d6d08.firebaseapp.com",
+    projectId: "formulaire-d6d08",
+    storageBucket: "formulaire-d6d08.firebasestorage.app",
+    messagingSenderId: "148890408458",
+    appId: "1:148890408458:web:6e97d02dc3e64ac8f9f1f3",
+    measurementId: "G-1DMWGDREWM"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const form = document.getElementById("monFormulaire");
+const resultat = document.getElementById("resultat");
+
+form.addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const nom = document.getElementById("nom").value.trim();
+    const message = document.getElementById("message").value.trim();
+    const statut = document.getElementById("statut").value;
+    const bouton = form.querySelector('button[type="submit"]');
+
+    bouton.disabled = true;
+    bouton.textContent = "Enregistrement...";
+    resultat.classList.remove("erreur");
+    resultat.textContent = "Enregistrement en cours...";
+    resultat.style.display = "block";
+
+    try {
+        await addDoc(collection(db, "soumissions"), {
+            nom,
+            message,
+            statut,
+            createdAt: serverTimestamp()
+        });
+
+        resultat.textContent = "Le message a été envoyé.";
+        form.reset();
+    } catch (error) {
+        console.error("Erreur lors de l'enregistrement dans Firestore :", error);
+        resultat.classList.add("erreur");
+        const code = error.code || "unknown";
+        const explications = {
+            "permission-denied": "Vérifiez que les règles Firestore autorisent la création dans soumissions et qu'elles ont été publiées.",
+            "failed-precondition": "Vérifiez que Cloud Firestore est bien activé pour ce projet.",
+            "unavailable": "Le service Firestore est temporairement indisponible. Vérifiez votre connexion et réessayez.",
+            "network-request-failed": "Vérifiez votre connexion Internet et rechargez la page."
+        };
+        resultat.textContent = `Échec Firebase (${code}). ${explications[code] || "Ouvrez la console du navigateur pour voir le détail."}`;
+    } finally {
+        bouton.disabled = false;
+        bouton.textContent = "Enregistrer";
+    }
+});
+</script>
+
+</body>
+</html>
